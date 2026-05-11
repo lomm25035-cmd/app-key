@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>DUC HUY KEY SYSTEM</title>
+
+<style>
+body{
+margin:0;
+background:black;
+color:#00ff9d;
+font-family:monospace;
+}
+
+.container{
+width:380px;
+height:95vh;
+margin:auto;
+overflow-y:auto;
+border:1px solid #00ff9d;
+border-radius:15px;
+padding:15px;
+}
+
+.container::-webkit-scrollbar{width:5px;}
+.container::-webkit-scrollbar-thumb{background:#00ff9d;border-radius:10px;}
+
+h1{text-align:center;}
+
+input,select,button{
+width:100%;
+padding:10px;
+margin-top:8px;
+border-radius:10px;
+border:1px solid #00ff9d;
+background:black;
+color:#00ff9d;
+}
+
+button:hover{
+background:#00ff9d;
+color:black;
+}
+
+.section{
+border:1px solid #00ff9d;
+border-radius:12px;
+padding:10px;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>DUC HUY KEY</h1>
+
+<!-- TẠO KEY -->
+<div class="section">
+
+<h3>TẠO KEY</h3>
+
+<select id="type">
+<option value="hour">1H → 24H</option>
+<option value="day">1 DAY → 30 DAY</option>
+<option value="year">1 YEAR → VĨNH VIỄN</option>
+</select>
+
+<input id="value" placeholder="NHẬP SỐ (VD: 5)">
+<button onclick="createKey()">TẠO KEY</button>
+
+<input id="out" readonly placeholder="KEY SẼ HIỆN Ở ĐÂY">
+<button onclick="copyKey()">SAO CHÉP</button>
+<button onclick="clearKey()">XOÁ KEY</button>
+
+</div>
+
+<!-- CHECK KEY -->
+<div class="section">
+
+<h3>CHECK KEY</h3>
+
+<input id="checkInput" placeholder="NHẬP KEY CẦN CHECK">
+<button onclick="checkKey()">KIỂM TRA</button>
+
+<p id="checkResult"></p>
+
+</div>
+
+<!-- DANH SÁCH KEY -->
+<div class="section">
+
+<h3>KEY ĐANG HOẠT ĐỘNG</h3>
+<div id="list"></div>
+
+</div>
+
+<!-- LIÊN HỆ -->
+<div class="section">
+
+<h3>LIÊN HỆ</h3>
+
+<a href="https://zalo.me/0909050950" target="_blank">
+<button>📞 ZALO: 0909050950</button>
+</a>
+
+</div>
+
+</div>
+
+<script>
+
+/* LOAD DB */
+let db = JSON.parse(localStorage.getItem("key_db") || "[]");
+
+/* RANDOM */
+function rand(){
+let c="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+let r="";
+for(let i=0;i<4;i++){
+r+=c[Math.floor(Math.random()*c.length)];
+}
+return r;
+}
+
+/* TẠO KEY */
+function createKey(){
+
+let type=document.getElementById("type").value;
+let v=parseInt(document.getElementById("value").value);
+
+if(!v || v<=0) return alert("Nhập số hợp lệ");
+
+let exp=0;
+
+/* TIME LOGIC */
+if(type==="hour"){
+exp = Date.now() + v*3600000;
+}
+if(type==="day"){
+exp = Date.now() + v*86400000;
+}
+if(type==="year"){
+if(v>=9999){
+exp = 9999999999999; // gần vĩnh viễn
+}else{
+exp = Date.now() + v*31536000000;
+}
+}
+
+/* KEY FORMAT */
+let key=`DUCHUY-${rand()}-${rand()}-${exp}`;
+
+db.push({
+key:key,
+exp:exp,
+locked:false
+});
+
+save();
+
+document.getElementById("out").value=key;
+
+}
+
+/* COPY */
+function copyKey(){
+navigator.clipboard.writeText(document.getElementById("out").value);
+alert("ĐÃ COPY");
+}
+
+/* CLEAR */
+function clearKey(){
+document.getElementById("out").value="";
+}
+
+/* CHECK KEY */
+function checkKey(){
+
+let k=document.getElementById("checkInput").value;
+let f=db.find(x=>x.key===k);
+
+if(!f){
+return document.getElementById("checkResult").innerText="❌ KEY KHÔNG HỢP LỆ";
+}
+
+if(f.locked){
+return document.getElementById("checkResult").innerText="⛔ KEY BỊ KHÓA";
+}
+
+let left=f.exp-Date.now();
+
+if(left<=0){
+return document.getElementById("checkResult").innerText="⌛ KEY HẾT HẠN";
+}
+
+let h=Math.floor(left/3600000);
+let d=Math.floor(left/86400000);
+
+document.getElementById("checkResult").innerText=
+`🟢 CÒN: ${d} NGÀY ${h%24} GIỜ`;
+
+}
+
+/* RENDER LIST */
+function render(){
+
+let box=document.getElementById("list");
+box.innerHTML="";
+
+db.forEach(k=>{
+
+let left=k.exp-Date.now();
+
+if(left>0){
+
+let h=Math.floor(left/3600000);
+let d=Math.floor(left/86400000);
+
+box.innerHTML+=`
+<div style="border:1px solid #00ff9d;margin-top:5px;padding:5px;border-radius:8px;">
+<p>${k.key}</p>
+<p>⏳ ${d}D ${h%24}H</p>
+</div>
+`;
+}
+
+});
+
+}
+
+/* AUTO UPDATE */
+setInterval(()=>{
+
+render();
+
+/* auto xoá key hết hạn */
+db=db.filter(k=>k.exp>Date.now());
+save();
+
+},1000);
+
+function save(){
+localStorage.setItem("key_db",JSON.stringify(db));
+}
+
+render();
+
+</script>
+
+</body>
+</html>
